@@ -1,0 +1,73 @@
+<img width="890" height="443" alt="image" src="https://github.com/user-attachments/assets/d067df23-f06e-4e9f-861f-6694c0fffd7b" />
+
+<img width="942" height="376" alt="image" src="https://github.com/user-attachments/assets/eacdb526-b844-49ba-b056-ceacf9a3a093" />
+
+<img width="942" height="860" alt="image" src="https://github.com/user-attachments/assets/43d20b1b-367b-49e8-98e3-f5af6ac760b2" />
+
+1. Iteration, agile, and the Unified Process — Workable with care
+
+The repository holds a genuine artifact of resilient iterative design: annotations/src/main/resources/revisions/ stores a versioned schema history for every entity type, so that saves written by earlier iterations still load in later ones. Paired with annotations/src/main/resources/classids.properties (stable entity IDs for the save and network format) and bot commits such as dc32943612 "Automatic class mapping and map name update", this shows a design absorbing continuous change without breaking its serialized world format. The weakness is that Anuken practices continuous bleeding-edge release rather than the Unified Process — there are no inception or elaboration artifacts, no iteration plans, and no risk lists anywhere in the repository. To demonstrate this outcome I must run two or three of my own iterations on a chosen feature and evaluate them against UP phases; I cannot claim the upstream project performs UP.
+
+2. Work in teams to design software — Weak
+
+git log --author="Jay" returns exactly two commits: 501fde0249, which created /docs, and c22ede229e, a bundle_fil.properties localization pull request. Everything else belongs to Anuken and to hundreds of independent contributors visible in the log (e981ce8faf Vladislav Suchkov, b05d9a11f1 Rylid-Umil, 7ecd2f4249 EggleEgg). This is a solo fork of another developer's codebase, so it can demonstrate asynchronous open-source contribution and pull-request review, but it cannot demonstrate collaborative team design, because there is no shared design activity to point at. If this outcome must be evidenced from project work rather than from a separate class exercise, I will need a teammate or an assigned group.
+
+3. Analyze a software application problem with use cases — Strong
+
+Administration.ActionType at core/src/mindustry/net/Administration.java:764 is effectively a pre-written use case inventory: breakBlock, placeBlock, rotate, configure, withdrawItem, depositItem, control, buildSelect, command, removePlanned, commandUnits, commandBuilding, respawn, pickupBlock, dropPayload, pingLocation. Actor-facing entry points back these up — core/src/mindustry/ui/dialogs/JoinDialog.java, HostDialog.java and LaunchLoadoutDialog.java for the Player actor, and server/src/mindustry/server/ServerControl.java plus the clientCommands.register("votekick", ...) block at core/src/mindustry/core/NetServer.java:394 for the Admin actor. A fully dressed use case such as Place a Block in Multiplayer has real main and alternate flows already implemented in code.
+
+4. Conceptual domain model — Strong
+
+The vocabulary maps cleanly onto a UML class diagram with defensible multiplicities: Tile holds 0..1 Building (core/src/mindustry/world/Tile.java:236), one Block describes many Tiles while each Building belongs to exactly one, Block.consumers is a Consume[] (1..*), UnitType.weapons is a Seq<Weapon>, and Planet holds 1..* Sector across core/src/mindustry/type/Planet.java and Sector.java. Association roles are explicit in core/src/mindustry/game/Team.java and Teams.java, and ItemStack and LiquidStack behave as association classes carrying an amount. The discipline this outcome demands is stripping implementation attributes such as buildType and cacheLayer back down to a genuinely conceptual model.
+
+5. System Sequence Diagrams — Strong
+
+NetServer.clientSnapshot(...) at core/src/mindustry/core/NetServer.java:755 is a literal system operation with its full parameter list spelled out: position, velocity, mining tile, shooting, selectedBlock, and a Queue<BuildPlan> plans. The entire client-server protocol is declared as @Remote-annotated methods in core/src/mindustry/core/NetClient.java and core/src/mindustry/input/InputHandler.java (takeItems, transferItemTo, setLiquid), which annotations/src/main/java/mindustry/annotations/remote/CallGenerator.java compiles into core/build/generated/source/kapt/main/mindustry/gen/Call.java. Each @Remote(targets = Loc.client) is a message from actor to system and each @Remote(called = Loc.server) is a system response, so an SSD is nearly transcribable from the annotations themselves.
+
+6. Operation contracts — Strong
+
+Build.beginPlace(unit, block, team, x, y, rotation, config) at core/src/mindustry/world/Build.java:71 is a textbook contract subject. Its preconditions are already factored into named guard methods I can quote directly: validPlace at :173, delegating to validPlaceIgnoreUnits at :183 and checkNoUnitOverlap at :178, with Build.validBreak at :317 as a companion. Its postconditions are observable, since a BuildPlan is appended to the unit's plan queue and a BlockBuildBeginEvent from core/src/mindustry/game/EventType.java is fired. Administration.allowAction(player, type, tile, setter) at Administration.java:168 supplies a second contract with an explicit boolean postcondition on server authority.
+
+7. Logical architectures and message passing — Strong, and instructively flawed
+
+ClientLauncher.setup() at core/src/mindustry/ClientLauncher.java:177-182 wires the whole logical architecture in six lines: add(logic = new Logic()), add(control = new Control()), add(renderer = new Renderer()), add(ui = new UI()), add(netServer = new NetServer()), add(netClient = new NetClient()), each an ApplicationListener module. Message passing arrives in two contrasting flavors: in-process publish/subscribe through Events.on(BlockDestroyEvent.class, ...), with 26 or more subscriptions in core/src/mindustry/core/Logic.java alone against 85 event classes in core/src/mindustry/game/EventType.java, and cross-process RPC through the generated Call facade. The evaluative angle is that core/src/mindustry/Vars.java is 574 lines of public static fields statically imported almost everywhere, so this is a modular architecture bolted onto a global service locator — a real trade-off to critique rather than a clean layered ideal.
+
+8. Software patterns with code — Strong
+
+core/src/mindustry/editor/OperationStack.java is a compact, quotable Command implementation: maxSize = 30, an index tracking redo depth, and stack.truncate(stack.size + index) discarding the redo branch when a new edit arrives. Each core/src/mindustry/editor/DrawOperation.java packs tile mutations into a LongSeq and implements undo() and redo(), giving a complete worked example in roughly fifty lines. For range I can add Strategy, as core/src/mindustry/editor/EditorTool.java is an enum whose constants pick and line override touched() and touchedLine(); Observer, via Events; and Flyweight / Type Object, via the Block-Building and UnitType-Unit split, where a single Block instance is shared across thousands of tiles.
+
+9. Object design and GRASP — Strong
+
+Creator is unusually clean here: Tile.setBlock(type, team, rotation, type::newBuilding) at core/src/mindustry/world/Tile.java:236-240 delegates instantiation to Block.newBuilding() at core/src/mindustry/world/Block.java:1002, because Block aggregates and initializes the Building — precisely the GRASP justification. Polymorphism appears as the Consume hierarchy: an abstract efficiency(Building) in core/src/mindustry/world/consumers/Consume.java with 24 subclasses, including ConsumePower, ConsumeItemFilter and ConsumeLiquidsDynamic, so that Building never switches on resource type. Pure Fabrication shows up as core/src/mindustry/ai/BlockIndexer.java, Pathfinder.java and WaveSpawner.java, non-domain classes invented to hold algorithms. Low Coupling is where I can argue the project falls short, via the pervasive import static mindustry.Vars.* idiom.
+
+10. UML activity diagrams — Workable with care
+
+The multiplayer join handshake spanning core/src/mindustry/core/NetServer.java:145-283 is genuinely branch-rich: a ban check, then KickReason.idInUse, recentKick, playerLimit and whitelist, then a version comparison producing either serverOutdated or clientOutdated, then customClient or typeMismatch, then a duplicate-name check. That yields an activity diagram with real decision nodes and several terminal states. core/src/mindustry/mod/Mods.java loading and the wave cycle across Logic.java and ai/WaveSpawner.java are alternates. The care required is that an activity diagram of a single method body degenerates into a flowchart, so I need a process crossing objects — JoinDialog to Net to NetServer — so that swimlanes carry meaning.
+
+11. UML state diagrams — Strong
+
+core/src/mindustry/core/GameState.java:52 declares private State state = State.menu, and set(State astate) at :62 guards against self-transitions before firing Events.fire(new StateChangeEvent(state, astate)) — an explicit finite state machine with a transition event I can attach directly to diagram arcs. For a second, richer machine, core/src/mindustry/entities/units/AIController.java and its eighteen subclasses in core/src/mindustry/ai/types/, including CommandAI, BuilderAI, MinerAI and LogicAI, model unit control states, and AIController.updateUnit() implements an explicit fallback transition. The objective lifecycle in core/src/mindustry/game/MapObjectives.java provides a third.
+
+12. Basic design principles — Strong, best used critically
+
+Open/Closed demonstrates positively: adding a new resource cost means subclassing Consume, never editing Building. Then the lens turns around, because core/src/mindustry/input/InputHandler.java is 2,552 lines, core/src/mindustry/world/Block.java is 1,698, core/src/mindustry/core/NetServer.java is 1,488, and Block exposes hundreds of public mutable fields with no encapsulation whatsoever. That is a defensible deliberate trade-off, because the JSON content system in core/src/mindustry/mod/ContentParser.java reflects over exactly those public fields, and accessors would cost per-frame performance on mobile hardware. Arguing where the principle was correctly sacrificed and where it merely rotted is a far better analysis than a toy example.
+
+13. Test-driven development — Weak
+
+The ratio is damning: 9 test files under tests/src/test/java/ against 820 source files under core/src. Worse, tests/src/test/java/power/PowerTestFixture.java reveals these as retrofitted characterization tests rather than TDD, since it must boot ContentLoader, MockFiles and Groups.init() and pin Time.setDeltaProvider(() -> 0.5f) merely to instantiate a block, while tests/src/test/java/ApplicationTests.java is a monolithic integration test. I can honestly demonstrate TDD by writing a new test class beside tests/src/test/java/power/PowerTests.java, imitating directConsumptionStopsWithNoPower at :123, and driving a small mechanic red-green-refactor. But I must state plainly that I am introducing TDD against the project's grain, and that the fixture's startup cost makes the loop slow.
+
+14. GUI development using an IDE — Weak as the outcome is usually meant
+
+There is no WYSIWYG builder anywhere in this repository: no .fxml, no .form, no Swing designer file. All interface code is hand-composed Arc scene2d. core/src/mindustry/ui/fragments/HudFragment.java:238 defines build(Group parent), nesting Tables and calling select.button(Icon.menu, style, ui.paused::show), and there are roughly forty hand-written dialogs in core/src/mindustry/ui/dialogs/. My IDE story is therefore IntelliJ IDEA plus gradlew desktop:run for iteration, and the closest thing to visual GUI tooling is core/src/mindustry/editor/MapEditorDialog.java together with MapObjectivesCanvas.java — a visual editor written in code, not built with a designer. If this outcome expects drag-and-drop GUI construction, this project cannot show it.
+
+15. Software Architecture Document — Strong opportunity, not yet written
+
+/docs currently contains only a .gitkeep placeholder from commit 501fde0249, so the SAD is unwritten work rather than existing evidence. The raw material is unusually good: settings.gradle:5 supplies the module decomposition (desktop, core, server, ios, annotations, tools, tests) with android included conditionally on SDK presence; ClientLauncher.setup() supplies the runtime view; annotations/ supplies a build-time view most projects cannot offer, covering compile-time entity weaving and Call.java generation; and the four launcher modules supply a deployment view spanning desktop and Steam, Android, iOS, and the headless server. Writing the 4+1 views into /docs turns this into one of my strongest deliverables.
+
+16. Written and oral analysis — Neutral; depends on me, not the code
+
+No codebase can support or fail this outcome, since the grading rests on delivery. The repository does hand me an unusually good topic, however: why Mindustry generates its entity system at compile time through annotations/src/main/java/mindustry/annotations/entity/ instead of composing components at runtime, and why remote/CallGenerator.java emits a static Call facade instead of using reflection. Both are performance-motivated architecture decisions with clear trade-offs against readability and tooling, since nothing under mindustry/gen/ even exists until the project is built — a fact that routinely confuses new contributors.
+
+17. Misuse and abuse cases — Strongest fit
+
+Mindustry is a hostile-client multiplayer game, so abuse mitigations are implemented rather than theoretical. core/src/mindustry/net/Administration.java supplies an extensible ActionFilter and ChatFilter hook system (addActionFilter:163, allowAction:168), a per-player Ratekeeper rate at :652 that kicks for chat spam at :52 and for "interacting with too many blocks" at :84, plus bannedIPs, addSubnetBan, addNameBan(regex), and a kickedIPs map carrying pardon timestamps. core/src/mindustry/core/NetServer.java adds anti-cheat: invalid(float) at :712 rejects NaN and Infinity position injection, maxMove = elapsed / 1000f * 60f * maxSpeed * 1.1f at :849 clamps speed hacks, con.rejectedRequests suppresses rejected-build spam, and adminRequest at :906 logs "ACCESS DENIED" on privilege-escalation attempts. Griefer, speed-hacker, spammer, ban-evader and privilege-escalator are all real abuse actors with traceable countermeasures in code.
