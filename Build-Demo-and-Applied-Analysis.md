@@ -167,7 +167,7 @@ A single iteration is roughly one release cycle of about one to two months (v158
 
 | # | What I asked the AI to do | What it produced | How I used it / what I changed | How it was verified |
 |---|---|---|---|---|
-| 1 | Read the assignment and plan the work | A plan: I build and demo; AI gathers evidence and scaffolds the diagram | Chose "research + scaffold" first, then later asked for examples. | n/a |
+| 1 | Read the assignment and plan the work | A plan: I build and demo; AI gathers evidence and scaffolds the diagram | Chose "research + scaffold" first, then later asked for a full draft. | n/a |
 | 2 | Compare the README's build instructions to the actual build scripts | Found the README's "JDK 17 only" claim, the missing Arc instructions, and the automatic sprite packing, with file and line references | Used as the "Documentation accuracy" table | Confirmed by my own build: `.\gradlew --version` showed Gradle ran on my JDK 24.0.2 |
 | 3 | Gather project history (commits per month, authors, releases, CI workflows) | Git statistics, release dates from GitHub, and a description of the CI and release workflows | Used as evidence in the two iteration paragraphs | AI re-checked its numbers and corrected two (Anuken's share 69%, not 75%; 59 bot commits, not 92). I checked v160's date and wording on the GitHub releases page |
 | 4 | Trace domain concepts to code for the representational gap | A table of 11 concepts with file:line locations and match ratings | Picked Player, Stock, and Wave for my table | AI spot-checked the key claims with code searches (no Wave class, SpawnBlock extends OverlayFloor). |
