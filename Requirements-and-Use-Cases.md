@@ -26,9 +26,9 @@ All file paths are relative to the repo root. Line numbers are from commit `c8d2
 
 | Type | Actor | Who or what it is |
 |---|---|---|
-| **Primary** | Player | The person playing Mindustry, who launches to sectors, researches technology, joins servers, and installs mods. |
-| **Supporting** | GitHub | The external service that hosts the community server list (`Anuken/MindustryServerList`), the mod list (`Anuken/MindustryMods`), and the mod repositories themselves. The game downloads all of these over HTTP. |
-| **Offstage** | Mod Author | A community developer whose GitHub repo is listed in the mod browser. They care that their mod is listed and installed correctly, but they never interact with the player's game. |
+| **Primary** | Player | Any person that plays the game. This could be single player or multiplayer. |
+| **Supporting** | GitHub | This is where everything is hosted. This includes the server list, mod list, and the repositories for the mods themselves. |
+| **Offstage** | Mod Author | This is someone who has chosen to create mods for the game and post them on the community page so everyone can play them for free. The mod author never directly interacts with any players game. |
 
 ---
 
