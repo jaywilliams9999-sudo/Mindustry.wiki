@@ -28,7 +28,7 @@ All file paths are relative to the repo root. Line numbers are from commit `c8d2
 |---|---|---|
 | **Primary** | Player | Any person that plays the game. This could be single player or multiplayer. |
 | **Supporting** | GitHub | This is where everything is hosted. This includes the server list, mod list, and the repositories for the mods themselves. |
-| **Offstage** | Mod Author | This is someone who has chosen to create mods for the game and post them on the community page so everyone can play them for free. The mod author never directly interacts with any players game. |
+| **Offstage** | Mod Author | This is someone who has chosen to create mods for the game and post them on the community page so everyone can play them for free. The mod author never directly interacts with any player's game. |
 
 ---
 
@@ -207,5 +207,5 @@ The Player is associated with all four use cases. GitHub supports Join Multiplay
 
 **What I did without AI:** rewrote the three actor descriptions in my own words, launched to a sector and researched a technology in the running game to check those use cases, tried to join an official server and got the custom-build kick, tested joining my own server on `localhost`, reviewed the draft, and published the wiki page.
 
-**Reflection:** The model found where each feature lives in the cody surprisingly fast. It quoted some stuff in the UI that did not actually exist in the game though, so I found that out just by playing. The most interesting thing my model missed is being able to join servers without an official build. In order to join a server, I had to host it myself and then join.
+**Reflection:** The model found where each feature lives in the code surprisingly fast. It quoted some stuff in the UI that did not actually exist in the game, which we caught by checking the game's text files, and then I confirmed the rest by playing. The most interesting thing my model missed is being able to join servers without an official build. In order to join a server, I had to host it myself and then join.
 
