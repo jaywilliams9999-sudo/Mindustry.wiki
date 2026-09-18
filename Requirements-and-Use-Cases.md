@@ -190,3 +190,22 @@ Source: [`docs/use-case-diagram.puml`](https://github.com/jaywilliams9999-sudo/M
 ![Use case diagram](https://raw.githubusercontent.com/jaywilliams9999-sudo/Mindustry/master/docs/use-case-diagram.png)
 
 The Player is associated with all four use cases. GitHub supports Join Multiplayer Game (server list) and Install Mod from Browser (mod list and downloads). The Mod Author is offstage, so it has no association line. It is linked to Install Mod from Browser only through a note.
+
+
+## AI Use Log: Requirements and Use Cases
+
+**Tool:** Claude Code (Anthropic, model Claude Opus 5), run in my terminal inside my Mindustry fork.
+**Dates:** 2026-09-17
+
+| # | What I asked the AI to do | What it produced | How I used it / what I changed | How it was verified |
+|---|---|---|---|---|
+| 1 | Read the assignment and find code evidence for FURPS+ requirements | 8 requirements (F, U, R, P, S, plus 3 "+") with file:line evidence | Kept all 8 because each one cites real code or config. The Performance row uses my own build output ("Scheduling sprite packing.") |  AI re-opened every cited line with `sed -n` and fixed 3 wrong line numbers (ResearchDialog 621→624, 467→462, NetServer 340→337) |
+| 2 | Propose actors and use cases drawn from real features | Player / GitHub / Mod Author. Use cases: Launch to Sector, Research Technology, Join Multiplayer Game, Install Mod from Browser | Kept the actors and use cases. Rewrote the three actor sentences in my own words |  Each use case was traced to its code (`PlanetDialog.playSelected()`, `ResearchDialog.spend()`, `JoinDialog.connect()` + `NetServer` ConnectPacket handler, `ModsDialog.githubImportMod()`). GitHub was confirmed as a real supporting actor by the URLs in `Vars.java:87-91` |
+| 3 | Draft the three fully-dressed use cases | Steps and extensions, each tied to a line of code | Kept the structure. Extension 7c of Join Multiplayer Game came from my own failed join (see row 5) |  **Caught AI mistakes:** the draft quoted UI text that doesn't exist ("Add" instead of "Install", "You must choose a name" instead of "Pick a player name first.", "No launch candidate" instead of "No Launch Sector"). Fixed by checking `core/assets/bundles/bundle.properties`. I ran all three fully-dressed use cases in the game myself: launched to a new sector, researched a technology, and joined a multiplayer game (row 5) |
+| 4 | Draw the use case diagram | `docs/use-case-diagram.puml`, rendered to `docs/use-case-diagram.png` with PlantUML 1.2024.7 | Used as-is on the wiki page. Mod Author is linked with a note, not a line, because an offstage actor never interacts with the system |  Rendered it and checked the system boundary, all 3 actors, and all 4 use cases |
+| 5 | Explain why I couldn't join any server with my source build | Traced it to `NetServer.java:239-240` (official servers kick custom builds, `Version.build = -1`) and suggested hosting a local server with `gradlew server:run` | Added extension 7c to Join Multiplayer Game and changed its precondition | I got the kick myself when joining an official server. Joined `localhost` successfully on 2026-09-17 using a server started with `.\gradlew server:run` |
+
+**What I did without AI:** rewrote the three actor descriptions in my own words, launched to a sector and researched a technology in the running game to check those use cases, tried to join an official server and got the custom-build kick, tested joining my own server on `localhost`, reviewed the draft, and published the wiki page.
+
+**Reflection:** The model found where each feature lives in the cody surprisingly fast. It quoted some stuff in the UI that did not actually exist in the game though, so I found that out just by playing. The most interesting thing my model missed is being able to join servers without an official build. In order to join a server, I had to host it myself and then join.
+
