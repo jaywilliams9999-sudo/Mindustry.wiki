@@ -1,0 +1,17 @@
+## AI Use Log: SSDs and Operation Contracts
+
+**Tool:** Claude Code (Anthropic, model Claude Opus 5.5), run in my terminal inside my Mindustry fork.
+**Dates:** 2026-09-23 to 2026-09-24
+
+| # | What I asked the AI to do | What it produced | How I used it / what I changed | How it was verified |
+|---|---|---|---|---|
+| 1 | Read the assignment and pull noun phrases from my three fully-dressed use cases | A 37-row table classifying each phrase as conceptual class, attribute, association, or neither | Kept the table as drafted. It rejects UI nouns (dialogs, buttons, animation, sound) and network nouns (ConnectPacket), as the assignment requires | Every "Found in" step checked against `Requirements-and-Use-Cases.md` |
+| 2 | Update the domain model so every conceptual class appears | 10 new classes (Planet, Sector, Map, Loadout, ItemCost, Technology, ResearchCost, Objective, Server, Mod). Stock moved from Core to Sector | Kept the model. Wrote the "What changed and why" paragraph myself. After review I fixed a sentence that called `SectorInfo.origin` a "parameter" (it's a field in the code, not part of the contract) | Rendered with mermaid-cli. Checked that no class is named Manager, Service, Controller, Handler, Repository, or DTO |
+| 3 | Draw one SSD per fully-dressed use case | `docs/ssd-*.mmd`: Mindustry as one black box, events named as operations with parameters, a `loop` for inspecting technologies | Kept all three SSDs | Rendered all three with mermaid-cli. Each event mapped to its use case steps (tables under each SSD) |
+| 4 | Draft operation contracts for confirmLaunch and joinServer | Pre- and postconditions in Larman's created/set/associated forms | Kept both contracts | Each postcondition traced to code: `PlanetDialog.java:1410-1411`, `Control.java:577`, `NetServer.java:291-318`, `NetServer.java:1000`. Every class and attribute checked against the domain model |
+| 5 | Review the CO2 postconditions I wrote myself for `research(technologyId)` | Pointed out that "was increased by" / "was decreased by" are not among the allowed forms | Rewrote them as "was set to its old value plus/minus the amount taken", and added "on the Planet" so they match the preconditions | Researched a node in the game that I could only partly afford and saw "N% complete". The node stayed locked, which matches the conditional unlock postcondition |
+
+**What I did without AI:** Wrote the postconditions for `research(technologyId)` and the "What changed and why" paragraph. Tested partial research in the running game. Reviewed the AI's noun table, SSDs, and contracts against my use cases. Published the wiki page.
+
+**Reflection:**
+Drafting the CO2 contract myself revealed that precisely articulating rules is the most challenging part of the process. For instance, my initial draft stated that amountPaid "was increased"—a logically accurate statement, but one that failed to meet the required postcondition formats. Using an AI assistant proved helpful in mapping each postcondition back to the specific line of code responsible for the state change, such as linking "was launched from" to SectorInfo.origin. However, an AI review comment highlighting my misuse of the term "parameter" initially caused some confusion. Asking for clarification led to an important realization: the domain model and the codebase rely on distinct vocabularies, and the assignment requires maintaining a strict separation between the two.
