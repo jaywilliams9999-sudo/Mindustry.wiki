@@ -102,7 +102,7 @@ flowchart LR
 
 ### MC1: Steal Admin Identity
 
-**Attacker:** Someone who wants admin powers on a server that would not otherwise have them. They just need to be able to read the admin's settings file.
+**Attacker:** Someone who wants admin powers on a server that would not otherwise have them. They just need to read the admin's settings file or see their network traffic.
 
 **Preconditions** (evidence from the code):
 - A player's identity is two random strings the client generates and stores in its settings: `uuid` (`core/Platform.java:89-98`) and a per-server `usid` (`core/NetClient.java:816-830`).
@@ -122,7 +122,7 @@ flowchart LR
 
 **Intervention points:**
 - In step 1 or 2, the connection could've been encrypted. 
-- In step 5, you could make the server verify identity instead of just matching strings. The server could instead use a private key. 
+- In step 5, the server could verify identity instead of just matching strings: it sends a random challenge, the client signs it with a private key that never leaves their computer, and the server checks the signature with the stored public key.
 - In step 6, admin action log or alerts, so the real admin notices.
 
 **Consequence:** 
@@ -140,7 +140,7 @@ flowchart LR
 - The generated server handler calls the method and then forwards the **original** arguments to every other client: `PingLocationCallPacket.handleServer()` → `InputHandler.pingLocation(...)` then `Call.pingLocation__forward(con, player, x, y, text)`.
 - On a dedicated server the method only runs the `allowAction` filter. The text is trimmed to `maxPingTextLength` (40, `Vars.java:111`) only by *receiving* clients (`InputHandler.java:297-298`). `x` and `y` are never checked.
 - Compare `sendChatMessage` (`core/NetClient.java:~327-345`), which rate-limits and enforces `maxTextLength` on the server.
-- the server runs no plugin that overrides allowAction. The default allows everything.
+- The server runs no plugin that overrides allowAction. The default allows everything.
 
 **Attack scenario:**
 1. The attacker joins a public server.
@@ -151,7 +151,7 @@ flowchart LR
 6. The attacker repeats this as fast as they like, because pings have no rate limit.
 
 **Intervention points:**
-- Step 3: server-side validation of length and finite coordinates. This is your A5-Fix.
+- Step 3: server-side validation of length and finite coordinates. This is my A5-Fix (Part 7).
 - Step 3: a plugin filter through allowAction. This already exists but is off by default.
 - Step 6: a rate limit like the one chat has. This is missing.
 
