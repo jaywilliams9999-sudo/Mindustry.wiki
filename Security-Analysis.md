@@ -440,3 +440,51 @@ A `ValidateException` makes the server drop the packet (`core/src/mindustry/net/
 - First mitigation and where it goes: T1, admin impersonation. The fix belongs in the server's identity check (Administration.isAdmin), because the server is what decides who is an admin.
 - Dependency risk and whether it is reachable: lz4-java 1.10.2 has a High advisory (GHSA-mcr4-qmvw-px4g). It is reachable because the native library loads when networking starts, on both client and server.
 - The control and the crossing it defends: Server-side ping validation in InputHandler.pingLocation. It stops bad pings at crossing ⑤, before they fan out to every client at ⑥.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## AI Use Log: Security Analysis
+
+**Tool:** Claude Code (Anthropic, model Claude Opus 5.5), run in my terminal inside my Mindustry fork.
+**Dates:** 2026-11-03 to 2026-11-04
+
+| # | What I asked the AI to do | What it produced | How I used it / what I changed | How it was verified |
+|---|---|---|---|---|
+| 1 | Read the assignment and do code reconnaissance | Research notes listing the places where data crosses a trust boundary (connect packet, `@Remote` calls, packet deserialization, admin requests, mod downloads, mod code, lz4 native library, CI/release), each with file and line references, plus a spot-check of what each one validates. Flagged the uuid/usid identity check as the main "trusts what it should verify" finding | Used the notes as the evidence base for Parts 1–4 | The AI read each cited file (e.g. `Administration.isAdmin` at `net/Administration.java:412-415`, the generated `PingLocationCallPacket` forward). All work was reading code only: no server or deployment was attacked or tested |
+| 2 | Find two real security bugs (Part 5) | Issues #11776 (unbounded deserialization in TypeIO) and #11808 (ping `allowAction` check never ran on the server), with fix commits `4851440c` and `41bfecbe` | Kept both | Opened both issues and fix commits with `gh`, and checked with `git merge-base` that both fixes are in my fork. Confirmed Mindustry has no GitHub security advisories (`gh api` returned `[]`) |
+| 3 | Generate the SBOM and find a vulnerable dependency (Part 6) | `docs/sbom.json` (CycloneDX 1.6, 40 components) from the CycloneDX Gradle plugin through an init script, so `build.gradle` is unchanged. osv-scanner results (7 findings). Found that Syft found no Maven dependencies, and that osv-scanner missed the Rhino advisory because Mindustry uses a fork with a different package name | Used lz4-java and Rhino as the two examples | **Every advisory was opened and read**: GHSA-mcr4-qmvw-px4g (lz4-java, affected ≤ 1.11.3, Mindustry uses 1.10.2) and GHSA-3w8q-xq97-5j7x (Rhino). The Rhino match is marked in the page as an inference, because the advisory names `org.mozilla:rhino`, not the fork. Reachability checked by reading `ArcNetProvider.java:39-40` and the launcher code. Provenance checked with `gh api` (no attestation, 404) and by reading the workflows |
+| 4 | Draw the misuse case and trust boundary diagrams | `docs/misuse-case-diagram.mmd` (extends my A1b use cases with 3 attackers, 4 misuse cases and 5 controls) and `docs/trust-boundary-diagram.mmd` (zones A–E, 16 numbered crossings) | Kept both. Mermaid instead of PlantUML, because running the downloaded PlantUML jar was blocked by the tool's safety check. GitHub's wiki renders Mermaid natively | Rendered both with mermaid-cli and looked at the images. Fixed one error: other players' pings were first drawn going straight to the client, but they actually go through the server and are forwarded |
+| 5 | Implement the control (Part 7) | **The AI wrote the code**: 10 lines in `InputHandler.pingLocation` that reject, on the server, ping text longer than `maxPingTextLength` and non-finite coordinates, before the ping is forwarded | Kept the code. Commit `A5-Fix: Validate ping input in InputHandler` (b9da2d83) | Compiled `core`, `desktop`, `server` (rebuilt again right before committing). `gradlew tests:test`: 212/213 pass; the one failure, `ModTestAllure`, also fails on the unchanged code (third-party download returns HTTP 404). Checked that a `ValidateException` stops the generated forward (`Net.java:356-358`) and that the normal client UI already limits text to 40 characters |
+| 6 | Set up the wiki page | `Security-Analysis.md` skeleton with both diagrams, the crossing/validation table, and the evidence for Parts 5–7, with TODO markers for the analysis | Filled in the TODOs (see below) | — |
+| 7 | Help me write the analysis | Hints, then **draft sentences** for Part 2 (MC1, MC3), Part 4 (threat model), Part 5 (root cause, narrow vs structural, OWASP), Part 6 (gap, CIA, provenance, A06/A08, recommendation), Part 7 ("why here", "what it does not fix") and Part 8 | Wrote Part 3 and the MC1 attacker/steps/consequence myself, and rewrote most of the drafts in my own words (Part 4 T1, MC3 attacker and consequence, Part 5 OWASP reasons, Part 6, Part 7, Part 8). Some sentences, especially in Part 5 and Part 4 T2/T3, stayed close to the AI's draft | After each section the AI checked my text against the code and pointed out errors, which I fixed or asked it to fix: the server holds the *public* key, not the private one; "the check was never added" → "never ran on the server"; "the key only proves…" → the SHA-256 hash, which proves the file but not the build; and overstated A08 wording |
+| 8 | Make the commits | Two commits: `A5: Add security analysis and misuse cases` (21ccdabb, diagrams + SBOM) and `A5-Fix: Validate ping input in InputHandler` (b9da2d83, code only), leaving out the build-generated `classids.properties`. Pushed to my fork only; no pull request to upstream | — | Checked `git status` and `git log` so each commit holds only its own files |
+
+**What I did without AI:** rewrote the analysis, published the wiki, prepared the presentation.
+
+**Reflection:**
+The AI did a great job at finding things fast, but some of its explanations did not really make sense. Required some extra reading and understanding to write them in a way that makes sense in my opinion. 
